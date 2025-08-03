@@ -1,5 +1,5 @@
-import { drizzle } from "drizzle-orm/neon-serverless";
-import { neon } from "@neondatabase/serverless";
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
 import { eq, desc, like, and, sql as sqlOperator } from "drizzle-orm";
 import {
   type User,
@@ -23,8 +23,19 @@ if (!process.env.DATABASE_URL) {
   throw new Error("DATABASE_URL environment variable is required");
 }
 
-const sql = neon(process.env.DATABASE_URL);
-const db = drizzle(sql);
+// Parse the DATABASE_URL and properly encode special characters in password
+let databaseUrl = process.env.DATABASE_URL;
+if (databaseUrl && databaseUrl.includes('Admin@@@18')) {
+  databaseUrl = databaseUrl.replace('Admin@@@18', encodeURIComponent('Admin@@@18'));
+}
+
+const client = postgres(databaseUrl, {
+  ssl: 'require',
+  max: 1,
+  idle_timeout: 20,
+  connect_timeout: 60,
+});
+const db = drizzle(client);
 
 export interface IStorage {
   // Users
