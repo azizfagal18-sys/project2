@@ -1,0 +1,290 @@
+PROJECT PROMPT: Supabase Digital Marketplace (MYNE7X Clone)
+
+Create a complete digital marketplace website using Supabase as the backend and React (Vite) as the frontend. This should be a full-featured platform for buying and selling digital products with a professional, stylish UI.
+
+🎯 PROJECT REQUIREMENTS
+
+Core Features:
+- User authentication (email-based registration/login)
+- Product upload system (images + files like ZIP, PDF, etc.)
+- Product browsing and search
+- File download system for purchased products
+- Admin panel for managing users and products
+- Responsive modern UI with dark/light theme support
+- Real-time notifications
+- User profiles and purchase history
+
+Admin Features:
+- Only myne7x@gmail.com should have full admin access
+- Manage all users and products
+- View analytics and statistics
+- Moderate content and handle reports
+
+🛠️ TECH STACK
+
+Backend: Supabase (latest version) - Self-hosted backend server
+Frontend: React 18 + Vite + TypeScript
+Styling: Tailwind CSS + Shadcn/ui components
+File Storage: Supabase Storage 
+Icons: Lucide React
+Animations: Framer Motion
+Forms: React Hook Form + Zod validation
+State Management: Zustand
+Notifications: React Hot Toast
+UI Components: Shadcn/ui (Radix UI primitives)
+
+📊 DATABASE SCHEMA (Supabase Collections)
+
+Create these collections in Supabase:
+
+1. users (extends Supabase auth)
+   - whatsapp_number (string, optional)
+   - avatar_url (string, optional) -
+   - is_admin (boolean, default: false)
+   - created_at (datetime, auto)
+   - updated_at (datetime, auto)
+
+2. products
+   - title (string, required, indexed)
+   - description (string, required)
+   - image_url (string, optional) -  URL
+   - file_url (string, optional) -  URL for downloadable file
+   - price (number, default: 0)
+   - is_free (boolean, default: true)
+   - uploaded_by (string, relation to users, required)
+   - download_count (number, default: 0)
+   - is_approved (boolean, default: true)
+   - category (string, optional, indexed)
+   - tags (array, optional)
+   - created_at (datetime, auto)
+   - updated_at (datetime, auto)
+
+3. purchases
+   - user_id (string, relation to users, required)
+   - product_id (string, relation to products, required)
+   - amount_paid (number, required)
+   - payment_method (string, optional)
+   - transaction_id (string, optional)
+   - created_at (datetime, auto)
+
+4. favorites
+   - user_id (string, relation to users, required)
+   - product_id (string, relation to products, required)
+   - created_at (datetime, auto)
+
+5. notifications
+   - user_id (string, relation to users, required)
+   - title (string, required)
+   - message (string, required)
+   - type (string, required) - 'info', 'success', 'warning', 'error'
+   - is_read (boolean, default: false)
+   - is_global (boolean, default: false)
+   - action_url (string, optional)
+   - created_at (datetime, auto)
+
+🎨 UI/UX REQUIREMENTS (Professional & Stylish)
+
+Design Philosophy:
+- Inspiration: GitHub, Vercel, Linear, Stripe Dashboard
+- Color Palette: Professional gradients (blue to purple), neutral grays
+- Typography: Inter font family, clear hierarchy
+- Spacing: Consistent 8px grid system
+- Shadows: Subtle, layered shadows for depth
+- Borders: Rounded corners, subtle border colors
+
+Visual Elements:
+- Glass morphism effects for cards and modals
+- Gradient backgrounds with subtle animations
+- Professional icons from Lucide React
+- Smooth micro-interactions on hover/click
+- Loading skeletons for better UX
+- Empty states with illustrations
+- Success/error animations for feedback
+
+Dark/Light Theme:
+- System preference detection
+- Smooth theme transitions
+- Proper contrast ratios (WCAG AA compliant)
+- Theme-aware gradients and colors
+
+Key Pages Design:
+1. Home/Products Page: 
+   - Hero section with gradient background
+   - Product grid with hover animations
+   - Advanced search with filters sidebar
+   - Infinite scroll with loading states
+
+2. Product Detail Page: 
+   - Large image gallery with zoom
+   - Detailed product information cards
+   - Related products section
+   - Reviews and ratings display
+
+3. Upload Page: 
+   - Drag & drop file upload with progress
+   - Form with real-time validation
+   - Preview functionality
+   - Step-by-step wizard UI
+
+4. Profile Page: 
+   - Dashboard-style layout
+   - Statistics cards with animations
+   - Tabbed interface for different sections
+   - Activity timeline
+
+5. Admin Dashboard: 
+   - Professional admin interface
+   - Charts and analytics
+   - Data tables with sorting/filtering
+   - Quick action buttons
+
+6. Auth Pages: 
+   - Centered forms with glass effect
+   - Social login options
+   - Animated form validation
+   - Password strength indicator
+
+🔐 AUTHENTICATION FLOW (Supabase)
+
+- Email + password authentication using Supabase Auth
+- OAuth providers (Google, GitHub) integration
+- Email verification for new accounts
+- Password reset functionality
+- Session management with JWT tokens
+- Admin role check for myne7x@gmail.com
+- Protected routes with role-based access
+
+📁 FILE UPLOAD SYSTEM (Supabase + )
+
+Supabase Storage Integration:
+- Primary file storage using Supabase Storage
+- File permissions and access control
+- Automatic file compression and optimization
+
+ Integration (Backup/CDN):
+- Upload product images (max 5MB, JPG/PNG/GIF/WebP)
+- Upload product files (max 100MB, any format)
+- Generate secure download URLs
+- Automatic image optimization and transformations
+- File type validation and security checks
+
+Environment Variables:
+supabase id ky eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndtdGR3aWpzempob2F2YWhwdnp4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQyMzE2NjksImV4cCI6MjA2OTgwNzY2OX0.owZqB6pMmc-F0JtVI9wY2rPbp2HmrBJCDLn-xcKIPFQ
+url https://wmtdwijszjhoavahpvzx.supabase.co
+
+🚀 IMPLEMENTATION STEPS
+
+Phase 1: Setup & Backend (Supabase)
+1. Download and setup Supabase server using Docker
+2. Create database collections with proper relations
+3. Configure Supabase console and permissions
+4. Set up authentication providers and rules
+
+Phase 2: Frontend Foundation
+1. Create Vite + React + TypeScript project
+2. Install and configure Tailwind CSS + Shadcn/ui
+3. Set up routing with React Router
+4. Create professional layout and navigation system
+
+Phase 3: Authentication & UI Foundation
+1. Implement Supabase auth integration
+2. Create beautiful login/register forms
+3. Add protected routes and auth context
+4. Implement admin role checking
+5. Set up theme system (dark/light)
+
+Phase 4: Core Features
+1. Product listing with professional grid layout
+2. Upload functionality with drag & drop
+3. Advanced search and filtering system
+4. User profiles with dashboard design
+
+Phase 5: Advanced Features
+1. Purchase system and download protection
+2. Professional admin dashboard
+3. Real-time notifications system
+4. Analytics and reporting with charts
+
+Phase 6: Polish & Deploy
+1. Add smooth animations and micro-interactions
+2. Implement advanced theme system
+3. Mobile optimization and PWA features
+4. Deploy Supabase and frontend
+
+📋 SPECIFIC REQUIREMENTS
+
+Professional UI Components:
+- Navigation: Sticky header with glass effect, breadcrumbs
+- Cards: Elevated cards with hover animations
+- Buttons: Multiple variants (primary, secondary, ghost, outline)
+- Forms: Floating labels, inline validation, loading states
+- Tables: Sortable, filterable, with pagination
+- Modals: Backdrop blur, slide-in animations
+- Toasts: Professional notification system
+- Loading: Skeleton loaders, progress indicators
+
+Admin Controls:
+- Only myne7x@gmail.com can access admin panel
+- Professional dashboard with charts and metrics
+- Approve/reject product uploads with bulk actions
+- User management with advanced filters
+- Analytics dashboard with real-time data
+- Global notification system
+
+File Security:
+- Purchased files protected with Supabase permissions
+- Generate temporary download links
+- Track download attempts and analytics
+- Prevent unauthorized access with JWT validation
+
+Performance & UX:
+- Lazy loading for images with blur-up effect
+- Infinite scroll with intersection observer
+- Optimistic UI updates
+- Efficient caching with React Query
+- Progressive Web App (PWA) features
+- Image optimization and WebP support
+
+🎯 SUCCESS CRITERIA
+
+The project is complete when:
+- Users can register, login, and manage profiles seamlessly
+- Products can be uploaded with beautiful drag & drop interface
+- Product browsing feels smooth and professional
+- Purchase and download system works flawlessly
+- Admin panel provides comprehensive control
+- Mobile responsive with native app feel
+- Dark/light theme implemented perfectly
+- All animations and interactions feel polished
+- Performance metrics are excellent (Lighthouse 90+)
+
+📚 DELIVERABLES
+
+1. Complete source code with professional folder structure
+2. Supabase setup guide with Docker configuration
+3. Database schema and permissions documentation
+4. Deployment instructions for both backend and frontend
+5. Admin user setup guide
+6. Environment configuration guide
+7. API documentation for Supabase integration
+8. UI/UX style guide and component library
+
+💡 PROFESSIONAL UI FEATURES
+
+Advanced Components:
+- Command Palette: Keyboard shortcuts (Cmd+K)
+- Data Visualization: Charts with Chart.js/Recharts
+- File Manager: Professional file browser interface
+- Rich Text Editor: For product descriptions
+- Image Gallery: Lightbox with zoom and navigation
+- Notification Center: Real-time notification hub
+- Search: Instant search with keyboard navigation
+- Filters: Advanced filtering with tags and categories
+
+Micro-interactions:
+- Hover Effects: Subtle scale and shadow changes
+- Loading States: Skeleton screens and progress bars
+- Form Feedback: Real-time validation with animations
+- Button States: Loading, success, error animations
+- Page Transitions: Smooth route transitions
+- Scroll Animations: Elements animate on scroll
