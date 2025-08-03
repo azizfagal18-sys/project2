@@ -23,17 +23,10 @@ if (!process.env.DATABASE_URL) {
   throw new Error("DATABASE_URL environment variable is required");
 }
 
-// Parse the DATABASE_URL and properly encode special characters in password
-let databaseUrl = process.env.DATABASE_URL;
-if (databaseUrl && databaseUrl.includes('Admin@@@18')) {
-  databaseUrl = databaseUrl.replace('Admin@@@18', encodeURIComponent('Admin@@@18'));
-}
-
-const client = postgres(databaseUrl, {
-  ssl: 'require',
+const client = postgres(process.env.DATABASE_URL, {
+  ssl: 'prefer',
   max: 1,
-  idle_timeout: 20,
-  connect_timeout: 60,
+  transform: postgres.camel,
 });
 const db = drizzle(client);
 
