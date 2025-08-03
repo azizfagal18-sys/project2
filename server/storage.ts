@@ -1,6 +1,4 @@
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
-import { eq, desc, like, and, sql as sqlOperator } from "drizzle-orm";
+import { createClient } from "@supabase/supabase-js";
 import {
   type User,
   type InsertUser,
@@ -19,16 +17,12 @@ import {
   notifications,
 } from "@shared/schema";
 
-if (!process.env.DATABASE_URL) {
-  throw new Error("DATABASE_URL environment variable is required");
+if (!process.env.SUPABASE_URL || !process.env.SUPABASE_ANON_KEY) {
+  throw new Error("SUPABASE_URL and SUPABASE_ANON_KEY environment variables are required");
 }
 
-const client = postgres(process.env.DATABASE_URL, {
-  ssl: 'prefer',
-  max: 1,
-  transform: postgres.camel,
-});
-const db = drizzle(client);
+console.log('Connecting to Supabase...');
+const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY);
 
 export interface IStorage {
   // Users
@@ -76,171 +70,289 @@ export interface IStorage {
   }>;
 }
 
-export class DatabaseStorage implements IStorage {
+class DatabaseStorage implements IStorage {
   // Users
   async getUser(id: string): Promise<User | undefined> {
-    const result = await db.select().from(users).where(eq(users.id, id)).limit(1);
-    return result[0];
+    const { data, error } = await supabase
+      .from('users')
+      .select('*')
+      .eq('id', id)
+      .single();
+    
+    if (error) return undefined;
+    return data as User;
   }
 
   async getUserByEmail(email: string): Promise<User | undefined> {
-    const result = await db.select().from(users).where(eq(users.email, email)).limit(1);
-    return result[0];
+    const { data, error } = await supabase
+      .from('users')
+      .select('*')
+      .eq('email', email)
+      .single();
+    
+    if (error) return undefined;
+    return data as User;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    const result = await db.select().from(users).where(eq(users.username, username)).limit(1);
-    return result[0];
+    const { data, error } = await supabase
+      .from('users')
+      .select('*')
+      .eq('username', username)
+      .single();
+    
+    if (error) return undefined;
+    return data as User;
   }
 
   async createUser(user: InsertUser): Promise<User> {
-    const result = await db.insert(users).values(user).returning();
-    return result[0];
+    const { data, error } = await supabase
+      .from('users')
+      .insert(user)
+      .select()
+      .single();
+    
+    if (error) throw new Error(error.message);
+    return data as User;
   }
 
   async updateUser(id: string, updates: Partial<InsertUser>): Promise<User | undefined> {
-    const result = await db
-      .update(users)
-      .set({ ...updates, updated_at: sqlOperator`now()` })
-      .where(eq(users.id, id))
-      .returning();
-    return result[0];
+    const { data, error } = await supabase
+      .from('users')
+      .update({ ...updates, updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .select()
+      .single();
+    
+    if (error) return undefined;
+    return data as User;
   }
 
   // Products
   async getProducts(limit = 20, offset = 0, category?: string, search?: string): Promise<Product[]> {
-    let conditions = [eq(products.is_approved, true)];
+    let query = supabase
+      .from('products')
+      .select('*')
+      .eq('is_approved', true)
+      .order('created_at', { ascending: false })
+      .range(offset, offset + limit - 1);
 
     if (category) {
-      conditions.push(eq(products.category, category));
+      query = query.eq('category', category);
     }
 
     if (search) {
-      conditions.push(like(products.title, `%${search}%`));
+      query = query.ilike('title', `%${search}%`);
     }
 
-    return await db
-      .select()
-      .from(products)
-      .where(and(...conditions))
-      .orderBy(desc(products.created_at))
-      .limit(limit)
-      .offset(offset);
+    const { data, error } = await query;
+    
+    if (error) throw new Error(error.message);
+    return data as Product[];
   }
 
   async getProduct(id: string): Promise<Product | undefined> {
-    const result = await db.select().from(products).where(eq(products.id, id)).limit(1);
-    return result[0];
+    const { data, error } = await supabase
+      .from('products')
+      .select('*')
+      .eq('id', id)
+      .single();
+    
+    if (error) return undefined;
+    return data as Product;
   }
 
   async getProductsByUser(userId: string): Promise<Product[]> {
-    return await db.select().from(products).where(eq(products.uploaded_by, userId));
+    const { data, error } = await supabase
+      .from('products')
+      .select('*')
+      .eq('uploaded_by', userId);
+    
+    if (error) throw new Error(error.message);
+    return data as Product[];
   }
 
   async createProduct(product: InsertProduct): Promise<Product> {
-    const result = await db.insert(products).values([product]).returning();
-    return result[0];
+    const { data, error } = await supabase
+      .from('products')
+      .insert(product)
+      .select()
+      .single();
+    
+    if (error) throw new Error(error.message);
+    return data as Product;
   }
 
   async updateProduct(id: string, updates: Partial<InsertProduct>): Promise<Product | undefined> {
-    const result = await db
-      .update(products)
-      .set({ ...updates, updated_at: sqlOperator`now()` })
-      .where(eq(products.id, id))
-      .returning();
-    return result[0];
+    const { data, error } = await supabase
+      .from('products')
+      .update({ ...updates, updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .select()
+      .single();
+    
+    if (error) return undefined;
+    return data as Product;
   }
 
   async deleteProduct(id: string): Promise<boolean> {
-    const result = await db.delete(products).where(eq(products.id, id));
-    return result.count > 0;
+    const { error } = await supabase
+      .from('products')
+      .delete()
+      .eq('id', id);
+    
+    return !error;
   }
 
   async incrementDownloadCount(id: string): Promise<void> {
-    await db
-      .update(products)
-      .set({ download_count: sql`${products.download_count} + 1` })
-      .where(eq(products.id, id));
+    const product = await this.getProduct(id);
+    if (product) {
+      await supabase
+        .from('products')
+        .update({ download_count: (product.download_count || 0) + 1 })
+        .eq('id', id);
+    }
   }
 
   // Purchases
   async getPurchasesByUser(userId: string): Promise<Purchase[]> {
-    return await db.select().from(purchases).where(eq(purchases.user_id, userId));
+    const { data, error } = await supabase
+      .from('purchases')
+      .select('*')
+      .eq('user_id', userId);
+    
+    if (error) throw new Error(error.message);
+    return data as Purchase[];
   }
 
   async createPurchase(purchase: InsertPurchase): Promise<Purchase> {
-    const result = await db.insert(purchases).values(purchase).returning();
-    return result[0];
+    const { data, error } = await supabase
+      .from('purchases')
+      .insert(purchase)
+      .select()
+      .single();
+    
+    if (error) throw new Error(error.message);
+    return data as Purchase;
   }
 
   async hasPurchased(userId: string, productId: string): Promise<boolean> {
-    const result = await db
-      .select()
-      .from(purchases)
-      .where(and(eq(purchases.user_id, userId), eq(purchases.product_id, productId)))
-      .limit(1);
-    return result.length > 0;
+    const { data, error } = await supabase
+      .from('purchases')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('product_id', productId)
+      .single();
+    
+    return !error && !!data;
   }
 
   // Favorites
   async getFavoritesByUser(userId: string): Promise<Favorite[]> {
-    return await db.select().from(favorites).where(eq(favorites.user_id, userId));
+    const { data, error } = await supabase
+      .from('favorites')
+      .select('*')
+      .eq('user_id', userId);
+    
+    if (error) throw new Error(error.message);
+    return data as Favorite[];
   }
 
   async addFavorite(favorite: InsertFavorite): Promise<Favorite> {
-    const result = await db.insert(favorites).values(favorite).returning();
-    return result[0];
+    const { data, error } = await supabase
+      .from('favorites')
+      .insert(favorite)
+      .select()
+      .single();
+    
+    if (error) throw new Error(error.message);
+    return data as Favorite;
   }
 
   async removeFavorite(userId: string, productId: string): Promise<boolean> {
-    const result = await db
-      .delete(favorites)
-      .where(and(eq(favorites.user_id, userId), eq(favorites.product_id, productId)));
-    return result.count > 0;
+    const { error } = await supabase
+      .from('favorites')
+      .delete()
+      .eq('user_id', userId)
+      .eq('product_id', productId);
+    
+    return !error;
   }
 
   async isFavorited(userId: string, productId: string): Promise<boolean> {
-    const result = await db
-      .select()
-      .from(favorites)
-      .where(and(eq(favorites.user_id, userId), eq(favorites.product_id, productId)))
-      .limit(1);
-    return result.length > 0;
+    const { data, error } = await supabase
+      .from('favorites')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('product_id', productId)
+      .single();
+    
+    return !error && !!data;
   }
 
   // Notifications
   async getNotificationsByUser(userId: string): Promise<Notification[]> {
-    return await db
-      .select()
-      .from(notifications)
-      .where(eq(notifications.user_id, userId))
-      .orderBy(desc(notifications.created_at));
+    const { data, error } = await supabase
+      .from('notifications')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false });
+    
+    if (error) throw new Error(error.message);
+    return data as Notification[];
   }
 
   async createNotification(notification: InsertNotification): Promise<Notification> {
-    const result = await db.insert(notifications).values(notification).returning();
-    return result[0];
+    const { data, error } = await supabase
+      .from('notifications')
+      .insert(notification)
+      .select()
+      .single();
+    
+    if (error) throw new Error(error.message);
+    return data as Notification;
   }
 
   async markNotificationAsRead(id: string): Promise<void> {
-    await db.update(notifications).set({ is_read: true }).where(eq(notifications.id, id));
+    await supabase
+      .from('notifications')
+      .update({ is_read: true })
+      .eq('id', id);
   }
 
   // Admin
   async getAllUsers(): Promise<User[]> {
-    return await db.select().from(users).orderBy(desc(users.created_at));
+    const { data, error } = await supabase
+      .from('users')
+      .select('*')
+      .order('created_at', { ascending: false });
+    
+    if (error) throw new Error(error.message);
+    return data as User[];
   }
 
   async getPendingProducts(): Promise<Product[]> {
-    return await db.select().from(products).where(eq(products.is_approved, false));
+    const { data, error } = await supabase
+      .from('products')
+      .select('*')
+      .eq('is_approved', false);
+    
+    if (error) throw new Error(error.message);
+    return data as Product[];
   }
 
   async approveProduct(id: string): Promise<void> {
-    await db.update(products).set({ is_approved: true }).where(eq(products.id, id));
+    await supabase
+      .from('products')
+      .update({ is_approved: true })
+      .eq('id', id);
   }
 
   async rejectProduct(id: string): Promise<void> {
-    await db.delete(products).where(eq(products.id, id));
+    await supabase
+      .from('products')
+      .delete()
+      .eq('id', id);
   }
 
   async getDashboardStats(): Promise<{
@@ -249,21 +361,26 @@ export class DatabaseStorage implements IStorage {
     totalRevenue: number;
     pendingReviews: number;
   }> {
-    const [userCount] = await db.select({ count: sql<number>`count(*)` }).from(users);
-    const [productCount] = await db.select({ count: sql<number>`count(*)` }).from(products);
-    const [pendingCount] = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(products)
-      .where(eq(products.is_approved, false));
-    const [revenueResult] = await db
-      .select({ total: sql<number>`sum(${purchases.amount_paid})` })
-      .from(purchases);
+    const [usersResult, productsResult, pendingResult] = await Promise.all([
+      supabase.from('users').select('*', { count: 'exact', head: true }),
+      supabase.from('products').select('*', { count: 'exact', head: true }),
+      supabase.from('products').select('*', { count: 'exact', head: true }).eq('is_approved', false)
+    ]);
+
+    const { data: revenueData } = await supabase
+      .from('products')
+      .select('price')
+      .eq('is_approved', true)
+      .not('price', 'is', null);
+
+    const totalRevenue = revenueData?.reduce((sum, product) => 
+      sum + (parseFloat(product.price) || 0), 0) || 0;
 
     return {
-      totalUsers: userCount.count,
-      totalProducts: productCount.count,
-      totalRevenue: revenueResult.total || 0,
-      pendingReviews: pendingCount.count,
+      totalUsers: usersResult.count || 0,
+      totalProducts: productsResult.count || 0,
+      totalRevenue,
+      pendingReviews: pendingResult.count || 0,
     };
   }
 }
